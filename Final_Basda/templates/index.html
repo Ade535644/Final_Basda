@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beranda — Restoran Kami</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f5f0;
+      color: #2c2c2c;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Navbar ── */
+    nav {
+      background: #1a1a2e;
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+    nav .brand {
+      color: #e8c84e;
+      font-size: 1.3rem;
+      font-weight: 700;
+      text-decoration: none;
+      letter-spacing: 0.5px;
+    }
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 1.5rem;
+    }
+    nav ul a {
+      color: #ccc;
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: color 0.2s;
+    }
+    nav ul a:hover { color: #e8c84e; }
+
+    /* ── Hero ── */
+    .hero {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4rem 1.5rem;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+      color: #fff;
+    }
+    .hero h1 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      line-height: 1.2;
+    }
+    .hero h1 span { color: #e8c84e; }
+    .hero p {
+      font-size: 1.1rem;
+      color: #aab4c8;
+      max-width: 540px;
+      margin-bottom: 2.5rem;
+      line-height: 1.7;
+    }
+    .btn-group { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      display: inline-block;
+      padding: 0.75rem 2rem;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.15s, box-shadow 0.15s;
+      cursor: pointer;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+    .btn-primary { background: #e8c84e; color: #1a1a2e; }
+    .btn-outline {
+      background: transparent;
+      color: #e8c84e;
+      border: 2px solid #e8c84e;
+    }
+
+    /* ── Feature Cards ── */
+    .features {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      padding: 3rem 2rem;
+      flex-wrap: wrap;
+      background: #f5f5f0;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 2rem 1.5rem;
+      width: 260px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      border-top: 4px solid #e8c84e;
+    }
+    .card .icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .card h3 { font-size: 1.1rem; margin-bottom: 0.5rem; color: #1a1a2e; }
+    .card p { font-size: 0.9rem; color: #666; line-height: 1.6; }
+
+    /* ── Flash Messages ── */
+    .flash-container { padding: 0.75rem 2rem; }
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+    }
+    .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .alert-danger  { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+    .alert-info    { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 1.25rem;
+      background: #1a1a2e;
+      color: #666;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Navbar ── -->
+  <nav>
+    <a href="{{ url_for('index') }}" class="brand">🍽 Restoran Kami</a>
+    <ul>
+      <li><a href="{{ url_for('index') }}">Beranda</a></li>
+      <li><a href="{{ url_for('menu') }}">Menu</a></li>
+      <li><a href="{{ url_for('reservasi') }}">Reservasi</a></li>
+      <li><a href="{{ url_for('login') }}">Admin</a></li>
+    </ul>
+  </nav>
+
+  <!-- ── Flash Messages ── -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- ── Hero Section ── -->
+  <section class="hero">
+    <h1>Selamat Datang di<br /><span>Restoran Kami</span></h1>
+    <p>
+      Nikmati pengalaman bersantap terbaik bersama keluarga dan sahabat.
+      Pesan meja Anda sekarang dan rasakan cita rasa istimewa kami.
+    </p>
+    <div class="btn-group">
+      <a href="{{ url_for('menu') }}" class="btn btn-primary">Lihat Menu</a>
+      <a href="{{ url_for('reservasi') }}" class="btn btn-outline">Buat Reservasi</a>
+    </div>
+  </section>
+
+  <!-- ── Feature Cards ── -->
+  <section class="features">
+    <div class="card">
+      <div class="icon">🍜</div>
+      <h3>Menu Beragam</h3>
+      <p>Pilihan hidangan lezat dari berbagai kategori untuk setiap selera.</p>
+    </div>
+    <div class="card">
+      <div class="icon">📅</div>
+      <h3>Reservasi Mudah</h3>
+      <p>Pesan meja Anda secara online kapan saja, tanpa perlu antri.</p>
+    </div>
+    <div class="card">
+      <div class="icon">⭐</div>
+      <h3>Pelayanan Prima</h3>
+      <p>Tim kami siap memastikan kenyamanan Anda selama bersantap.</p>
+    </div>
+  </section>
+
+  <!-- ── Footer ── -->
+  <footer>
+    <p>&copy; 2024 Restoran Kami. Semua hak cipta dilindungi.</p>
+  </footer>
+
+</body>
+</html>

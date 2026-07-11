@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Struk Reservasi — Restoran Kami</title>
+  <style>
+    /* ═══════════════════════════════════════════════════════════
+       BASE STYLES  (visible on screen)
+    ══════════════════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Courier New', Courier, monospace; /* classic receipt feel */
+      background: #e8e8e4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 2rem 1rem;
+      color: #1a1a1a;
+    }
+
+    /* ── Action Bar (screen only) ── */
+    .action-bar {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      justify-content: center;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.6rem 1.25rem; border-radius: 6px; font-size: 0.88rem;
+      font-weight: 700; cursor: pointer; border: none; text-decoration: none;
+      transition: opacity 0.15s; letter-spacing: 0.3px;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-print  { background: #1a1a2e; color: #e8c84e; }
+    .btn-back   { background: #fff;    color: #1a1a2e; border: 1.5px solid #ccc; }
+
+    /* ── Receipt Paper ── */
+    .receipt {
+      background: #fff;
+      width: 100%;
+      max-width: 400px;
+      padding: 2rem 1.75rem;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+
+      /* Torn-paper edge effect — top and bottom */
+      -webkit-mask-image:
+        radial-gradient(circle at 50% 0%,   transparent 10px, #fff 10px),
+        radial-gradient(circle at 50% 100%, transparent 10px, #fff 10px);
+      -webkit-mask-size: 22px 100%;
+      -webkit-mask-repeat: repeat-x;
+      -webkit-mask-position: top, bottom;
+      mask-image:
+        radial-gradient(circle at 50% 0%,   transparent 10px, #fff 10px),
+        radial-gradient(circle at 50% 100%, transparent 10px, #fff 10px);
+      mask-size: 22px 100%;
+      mask-repeat: repeat-x;
+      mask-position: top, bottom;
+    }
+
+    /* ── Header ── */
+    .receipt-header { text-align: center; padding: 0.5rem 0 1.25rem; }
+    .receipt-header .logo { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    .receipt-header h1 { font-size: 1.1rem; font-weight: 900; letter-spacing: 1px; }
+    .receipt-header .tagline { font-size: 0.72rem; color: #777; margin-top: 0.2rem; }
+
+    /* ── Divider ── */
+    .divider {
+      border: none;
+      border-top: 1.5px dashed #ccc;
+      margin: 0.85rem 0;
+    }
+    .divider-solid {
+      border: none;
+      border-top: 2px solid #1a1a1a;
+      margin: 0.85rem 0;
+    }
+
+    /* ── Info Block ── */
+    .info-table { width: 100%; font-size: 0.82rem; border-collapse: collapse; }
+    .info-table td { padding: 0.18rem 0; vertical-align: top; }
+    .info-table td:first-child { color: #555; width: 42%; }
+    .info-table td:last-child   { font-weight: 700; padding-left: 0.5rem; }
+
+    /* ── Section Label ── */
+    .section-label {
+      font-size: 0.7rem; font-weight: 900; letter-spacing: 1.5px;
+      text-transform: uppercase; color: #888; margin: 0.25rem 0 0.5rem;
+    }
+
+    /* ── Order Lines ── */
+    .order-lines { width: 100%; font-size: 0.82rem; border-collapse: collapse; }
+    .order-lines th {
+      text-align: left; font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.8px;
+      color: #777; padding-bottom: 0.35rem;
+    }
+    .order-lines th:last-child { text-align: right; }
+    .order-lines td { padding: 0.3rem 0; vertical-align: top; }
+    .order-lines td:last-child  { text-align: right; white-space: nowrap; }
+    .order-lines .item-name     { font-weight: 700; }
+    .order-lines .item-detail   { font-size: 0.74rem; color: #888; }
+    .order-lines .item-qty      { color: #555; white-space: nowrap; }
+
+    /* ── Empty order message ── */
+    .no-order { font-size: 0.82rem; color: #aaa; font-style: italic; text-align: center; padding: 0.5rem 0; }
+
+    /* ── Totals ── */
+    .totals-table { width: 100%; font-size: 0.82rem; border-collapse: collapse; }
+    .totals-table td { padding: 0.22rem 0; }
+    .totals-table td:last-child { text-align: right; font-weight: 700; }
+    .totals-table .grand-total td {
+      font-size: 1rem; font-weight: 900; padding-top: 0.5rem;
+    }
+
+    /* ── Status Badge ── */
+    .status-line { text-align: center; margin: 0.5rem 0; }
+    .status-badge {
+      display: inline-block; padding: 0.2rem 1rem;
+      border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+      border: 1.5px solid;
+    }
+    .badge-menunggu  { background: #fff3cd; color: #856404; border-color: #fce9a0; }
+    .badge-disetujui { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+    .badge-ditolak   { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+
+    /* ── Footer ── */
+    .receipt-footer { text-align: center; font-size: 0.72rem; color: #aaa; margin-top: 0.5rem; }
+    .receipt-footer p { margin-top: 0.25rem; }
+
+    /* ═══════════════════════════════════════════════════════════
+       PRINT STYLES — hide browser chrome, show only the receipt
+    ══════════════════════════════════════════════════════════ */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .action-bar { display: none; }
+      .receipt {
+        box-shadow: none;
+        max-width: 100%;
+        -webkit-mask-image: none;
+        mask-image: none;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Action Bar (hidden when printing) ── -->
+  <div class="action-bar">
+    <button class="btn btn-print" onclick="window.print()">🖨 Cetak Struk</button>
+    <a href="{{ url_for('kelola_reservasi') }}" class="btn btn-back">← Kembali</a>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       RECEIPT PAPER
+  ══════════════════════════════════════════ -->
+  <div class="receipt">
+
+    <!-- Header -->
+    <div class="receipt-header">
+      <div class="logo">🍽</div>
+      <h1>RESTORAN KAMI</h1>
+      <p class="tagline">Terima kasih telah memilih kami!</p>
+    </div>
+
+    <hr class="divider-solid" />
+
+    <!-- Reservation Info -->
+    <p class="section-label">Informasi Reservasi</p>
+    <table class="info-table">
+      <tr>
+        <td>No. Struk</td>
+        <td>{{ res._id | string | truncate(12, True, '') }}</td>
+      </tr>
+      <tr>
+        <td>Nama</td>
+        <td>{{ res.nama_pelanggan }}</td>
+      </tr>
+      <tr>
+        <td>No. HP</td>
+        <td>{{ res.nomor_hp if res.nomor_hp else '-' }}</td>
+      </tr>
+      <tr>
+        <td>Meja</td>
+        <td>Meja {{ res.nomor_meja }}</td>
+      </tr>
+      <tr>
+        <td>Tanggal</td>
+        <td>{{ res.tanggal }}</td>
+      </tr>
+      <tr>
+        <td>Jam</td>
+        <td>{{ res.waktu }}</td>
+      </tr>
+      <tr>
+        <td>Jumlah Tamu</td>
+        <td>{{ res.jumlah_tamu }} orang</td>
+      </tr>
+      {% if res.catatan %}
+      <tr>
+        <td>Catatan</td>
+        <td>{{ res.catatan }}</td>
+      </tr>
+      {% endif %}
+    </table>
+
+    <hr class="divider" />
+
+    <!-- Order Lines -->
+    <p class="section-label">Pesanan Makanan &amp; Minuman</p>
+
+    {% if res.pesanan and res.pesanan | length > 0 %}
+      <table class="order-lines">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in res.pesanan %}
+          <tr>
+            <td>
+              <div class="item-name">{{ item.nama }}</div>
+              <div class="item-detail">Rp {{ "{:,.0f}".format(item.harga) }} / pcs</div>
+            </td>
+            <td class="item-qty">x{{ item.qty }}</td>
+            <td>Rp {{ "{:,.0f}".format(item.subtotal) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="no-order">Tidak ada pesanan makanan.</p>
+    {% endif %}
+
+    <hr class="divider" />
+
+    <!-- Totals -->
+    <table class="totals-table">
+      <tr>
+        <td>Subtotal Makanan</td>
+        <td>Rp {{ "{:,.0f}".format(res.total_harga) }}</td>
+      </tr>
+      <tr class="grand-total">
+        <td>TOTAL</td>
+        <td>Rp {{ "{:,.0f}".format(res.total_harga) }}</td>
+      </tr>
+    </table>
+
+    <hr class="divider" />
+
+    <!-- Status -->
+    <div class="status-line">
+      {% if res.status == 'Menunggu' %}
+        <span class="status-badge badge-menunggu">⏳ Menunggu Konfirmasi</span>
+      {% elif res.status == 'Disetujui' %}
+        <span class="status-badge badge-disetujui">✅ Reservasi Disetujui</span>
+      {% elif res.status == 'Ditolak' %}
+        <span class="status-badge badge-ditolak">❌ Reservasi Ditolak</span>
+      {% endif %}
+    </div>
+
+    <!-- Footer -->
+    <div class="receipt-footer">
+      <hr class="divider" />
+      <p>Simpan struk ini sebagai bukti reservasi Anda.</p>
+      <p>Hubungi kami jika ada pertanyaan.</p>
+      <p style="margin-top:0.75rem;">★ ★ ★</p>
+    </div>
+
+  </div><!-- /receipt -->
+
+</body>
+</html>

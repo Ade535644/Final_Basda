@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kelola Meja — Admin</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f0ea; color: #2c2c2c; min-height: 100vh; display: flex;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 240px; background: #1a1a2e; min-height: 100vh;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .sidebar .brand { padding: 1.5rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .sidebar .brand h2 { color: #e8c84e; font-size: 1.1rem; font-weight: 800; }
+    .sidebar .brand p  { color: #8899aa; font-size: 0.75rem; margin-top: 0.2rem; }
+    .sidebar nav ul { list-style: none; padding: 1rem 0; }
+    .sidebar nav ul li a {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.75rem 1.25rem; color: #aab4c8; text-decoration: none;
+      font-size: 0.9rem; transition: background 0.15s, color 0.15s;
+    }
+    .sidebar nav ul li a:hover,
+    .sidebar nav ul li a.active { background: rgba(232,200,78,0.1); color: #e8c84e; }
+    .sidebar nav ul li a .icon { font-size: 1.1rem; width: 20px; text-align: center; }
+    .sidebar .logout-wrap {
+      margin-top: auto; padding: 1rem 1.25rem;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .sidebar .logout-wrap a {
+      display: flex; align-items: center; gap: 0.6rem;
+      color: #e57373; text-decoration: none; font-size: 0.88rem; font-weight: 600;
+    }
+    .sidebar .logout-wrap a:hover { color: #ef5350; }
+
+    /* ── Main ── */
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow-x: hidden; }
+    .topbar {
+      background: #fff; padding: 1rem 2rem; border-bottom: 1px solid #e0e0d8;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar h1 { font-size: 1.2rem; font-weight: 700; color: #1a1a2e; }
+    .topbar .admin-badge {
+      background: #1a1a2e; color: #e8c84e;
+      padding: 0.3rem 0.9rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+    }
+    .content { padding: 2rem; flex: 1; }
+
+    /* ── Flash ── */
+    .flash-container { padding: 1rem 2rem 0; }
+    .alert { padding: 0.7rem 1rem; border-radius: 6px; margin-bottom: 0.5rem; font-size: 0.88rem; }
+    .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .alert-danger  { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+    .alert-info    { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+
+    /* ── Cards ── */
+    .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 1.5rem; }
+    .card-header {
+      padding: 1rem 1.5rem; border-bottom: 1px solid #f0f0ea;
+      font-size: 1rem; font-weight: 700; color: #1a1a2e;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .card-body { padding: 1.5rem; }
+
+    /* ── Form ── */
+    .form-inline {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 0.75rem; align-items: end;
+    }
+    .form-group label {
+      display: block; font-size: 0.82rem; font-weight: 600; color: #555; margin-bottom: 0.35rem;
+    }
+    .form-group input, .form-group select {
+      width: 100%; padding: 0.6rem 0.85rem;
+      border: 1.5px solid #ddd; border-radius: 6px;
+      font-size: 0.9rem; outline: none; transition: border-color 0.2s;
+      font-family: inherit; color: #2c2c2c; background: #fff;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: #e8c84e; }
+
+    /* ── Edit Form ── */
+    .edit-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto auto;
+      gap: 0.75rem; align-items: end;
+      background: #fffbea; padding: 1rem; border-radius: 8px;
+      border: 1.5px solid #fce9a0; margin-bottom: 1rem;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      padding: 0.55rem 1rem; border-radius: 6px; font-size: 0.85rem;
+      font-weight: 600; cursor: pointer; border: none; text-decoration: none;
+      transition: opacity 0.15s, transform 0.1s; white-space: nowrap;
+    }
+    .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-primary { background: #1a1a2e; color: #e8c84e; }
+    .btn-warning { background: #f39c12; color: #fff; }
+    .btn-danger  { background: #e74c3c; color: #fff; }
+    .btn-success { background: #27ae60; color: #fff; }
+    .btn-sm { padding: 0.4rem 0.75rem; font-size: 0.8rem; }
+
+    /* ── Table ── */
+    .table-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    thead { background: #1a1a2e; color: #e8c84e; }
+    thead th { padding: 0.85rem 1rem; text-align: left; font-weight: 700; white-space: nowrap; }
+    tbody tr { border-bottom: 1px solid #f0f0ea; transition: background 0.1s; }
+    tbody tr:hover { background: #fafaf6; }
+    tbody td { padding: 0.85rem 1rem; vertical-align: middle; }
+
+    /* ── Status Badge ── */
+    .badge {
+      display: inline-block; padding: 0.2rem 0.65rem;
+      border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+    }
+    .badge-tersedia     { background: #d4edda; color: #155724; }
+    .badge-tidak        { background: #f8d7da; color: #721c24; }
+
+    .td-actions { display: flex; gap: 0.4rem; }
+    .empty-row td { text-align: center; color: #aaa; padding: 2.5rem; font-style: italic; }
+
+    @media (max-width: 700px) {
+      .form-inline { grid-template-columns: 1fr; }
+      .edit-form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="brand">
+      <h2>🍽 Restoran Kami</h2>
+      <p>Panel Admin</p>
+    </div>
+    <nav>
+      <ul>
+        <li><a href="{{ url_for('dashboard') }}"><span class="icon">📊</span> Dashboard</a></li>
+        <li><a href="{{ url_for('kelola_menu') }}"><span class="icon">🍜</span> Kelola Menu</a></li>
+        <li><a href="{{ url_for('kelola_meja') }}" class="active"><span class="icon">🪑</span> Kelola Meja</a></li>
+        <li><a href="{{ url_for('kelola_reservasi') }}"><span class="icon">📅</span> Kelola Reservasi</a></li>
+        <li><a href="{{ url_for('index') }}" target="_blank"><span class="icon">🌐</span> Lihat Website</a></li>
+      </ul>
+    </nav>
+    <div class="logout-wrap">
+      <a href="{{ url_for('logout') }}">🔓 Logout</a>
+    </div>
+  </aside>
+
+  <!-- ── Main Area ── -->
+  <div class="main-area">
+    <div class="topbar">
+      <h1>🪑 Kelola Meja</h1>
+      <span class="admin-badge">👤 {{ session.get('admin_username', 'Admin') }}</span>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-container">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="content">
+
+      <!-- ── Add Form ── -->
+      <div class="card">
+        <div class="card-header">➕ Tambah Meja Baru</div>
+        <div class="card-body">
+          <form action="{{ url_for('tambah_meja') }}" method="POST">
+            <div class="form-inline">
+              <div class="form-group">
+                <label for="nomor">Nomor Meja</label>
+                <input type="text" id="nomor" name="nomor"
+                       placeholder="Contoh: 1, A1, VIP-1" required />
+              </div>
+              <div class="form-group">
+                <label for="kapasitas">Kapasitas (Orang)</label>
+                <input type="number" id="kapasitas" name="kapasitas"
+                       placeholder="Contoh: 4" min="1" max="50" required />
+              </div>
+              <div class="form-group">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                  <option value="Tersedia">Tersedia</option>
+                  <option value="Tidak tersedia">Tidak tersedia</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <button type="submit" class="btn btn-primary">Tambah</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ── Edit Form (shown when edit_table is set) ── -->
+      {% if edit_table %}
+      <div class="card">
+        <div class="card-header">✏️ Edit Meja Nomor: {{ edit_table.nomor }}</div>
+        <div class="card-body">
+          <form action="{{ url_for('edit_meja', meja_id=edit_table._id) }}" method="POST">
+            <div class="edit-form-row">
+              <div class="form-group">
+                <label>Nomor Meja</label>
+                <input type="text" name="nomor" value="{{ edit_table.nomor }}" required />
+              </div>
+              <div class="form-group">
+                <label>Kapasitas</label>
+                <input type="number" name="kapasitas" value="{{ edit_table.kapasitas }}" min="1" max="50" required />
+              </div>
+              <div class="form-group">
+                <label>Status</label>
+                <select name="status">
+                  <option value="Tersedia"       {% if edit_table.status == 'Tersedia' %}selected{% endif %}>Tersedia</option>
+                  <option value="Tidak tersedia" {% if edit_table.status == 'Tidak tersedia' %}selected{% endif %}>Tidak tersedia</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <button type="submit" class="btn btn-success">Simpan</button>
+              </div>
+              <div class="form-group">
+                <a href="{{ url_for('kelola_meja') }}" class="btn btn-danger">Batal</a>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- ── Table List ── -->
+      <div class="card">
+        <div class="card-header">📋 Daftar Meja ({{ tables | length }} meja)</div>
+        <div class="card-body" style="padding: 0;">
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Nomor Meja</th>
+                  <th>Kapasitas</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if tables %}
+                  {% for table in tables %}
+                  <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>Meja {{ table.nomor }}</strong></td>
+                    <td>{{ table.kapasitas }} orang</td>
+                    <td>
+                      {% if table.status == 'Tersedia' %}
+                        <span class="badge badge-tersedia">✅ Tersedia</span>
+                      {% else %}
+                        <span class="badge badge-tidak">❌ Tidak tersedia</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <div class="td-actions">
+                        <a href="{{ url_for('edit_meja', meja_id=table._id) }}"
+                           class="btn btn-warning btn-sm">✏️ Edit</a>
+                        <form action="{{ url_for('hapus_meja', meja_id=table._id) }}"
+                              method="POST"
+                              onsubmit="return confirm('Hapus Meja {{ table.nomor }}?')">
+                          <button type="submit" class="btn btn-danger btn-sm">🗑 Hapus</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr class="empty-row"><td colspan="5">Belum ada data meja.</td></tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main-area -->
+
+</body>
+</html>
