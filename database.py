@@ -48,3 +48,7 @@ Meja = db["Meja"]
 #     "jumlah_tamu": int, "meja_id": ObjectId (ref Meja),
 #     "catatan": str, "status": "Menunggu" | "Disetujui" | "Ditolak" }
 Reservasi = db["Reservasi"]
+
+# Riwayat collection — stores completed POS transactions and past reservations.
+# Expected document shape: matches Reservasi, but archived.
+Riwayat = db["RiwayatTransaksi"]
