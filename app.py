@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta
 import functools
 
 # Import collections from our database module
-from database import Admin, Menu, Meja, Reservasi
+from database import Admin, Menu, Meja, Reservasi, Riwayat
 
 # =============================================================================
 # App Configuration
@@ -201,7 +201,7 @@ def pos():
         pesanan, total_harga = _process_cart(menu_items, request.form)
 
         if tipe_pesanan == "Takeaway":
-            result = Reservasi.insert_one({
+            result = Riwayat.insert_one({
                 "nama_pelanggan": nama_pelanggan,
                 "nomor_hp":       nomor_hp,
                 "tanggal":        today_str,
@@ -437,7 +437,11 @@ def struk(reservasi_id):
     POS-style printable receipt (struk).
     """
     try:
-        res = Reservasi.find_one({"_id": ObjectId(reservasi_id)})
+        res_oid = ObjectId(reservasi_id)
+        # Try fetching from Riwayat first for completed transactions
+        res = Riwayat.find_one({"_id": res_oid})
+        if not res:
+            res = Reservasi.find_one({"_id": res_oid})
     except Exception:
         res = None
 
@@ -802,7 +806,7 @@ def riwayat_transaksi():
     """
     GET — Fetch all completed transactions (status: 'Selesai'), sorted by date descending.
     """
-    riwayat = list(Reservasi.find({"status": "Selesai"}).sort([("tanggal", -1), ("waktu", -1)]))
+    riwayat = list(Riwayat.find({"status": "Selesai"}).sort([("tanggal", -1), ("waktu", -1)]))
     
     # Enrich with table numbers
     for res in riwayat:
@@ -826,11 +830,19 @@ def riwayat_transaksi():
 def selesaikan_meja(reservasi_id):
     try:
         res_oid = ObjectId(reservasi_id)
-        Reservasi.update_one(
-            {"_id": res_oid, "status": "Terisi"},
-            {"$set": {"status": "Selesai"}}
-        )
-        flash("Meja telah diselesaikan. Transaksi masuk ke Riwayat Pembelian.", "success")
+        doc = Reservasi.find_one({"_id": res_oid, "status": "Terisi"})
+        if doc:
+            # Update fields for archiving
+            doc["status"] = "Selesai"
+            doc["checkout_at"] = datetime.now().isoformat()
+            
+            # Move to Riwayat collection
+            Riwayat.insert_one(doc)
+            Reservasi.delete_one({"_id": res_oid})
+            
+            flash("Meja telah diselesaikan. Transaksi masuk ke Riwayat Pembelian.", "success")
+        else:
+            flash("Reservasi tidak ditemukan atau status bukan 'Terisi'.", "danger")
     except Exception:
         flash("ID reservasi tidak valid.", "danger")
     
@@ -843,8 +855,8 @@ def selesaikan_meja(reservasi_id):
 @app.route("/hapus_semua_riwayat", methods=["POST"])
 @login_required
 def hapus_semua_riwayat():
-    """Hapus permanen semua data reservasi yang statusnya 'Selesai'."""
-    result = Reservasi.delete_many({"status": "Selesai"})
+    """Hapus permanen semua data reservasi yang statusnya 'Selesai' dari koleksi Riwayat."""
+    result = Riwayat.delete_many({"status": "Selesai"})
     flash(f"Berhasil menghapus {result.deleted_count} riwayat transaksi.", "success")
     return redirect(url_for("riwayat_transaksi"))
 
