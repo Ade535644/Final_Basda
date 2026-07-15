@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Input Reservasi — Restoran Kami</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy:    #1a1a2e;
+      --navy-lt: #0f3460;
+      --gold:    #e8c84e;
+      --bg:      #f0f0ea;
+      --white:   #ffffff;
+      --border:  #e2e2da;
+      --text:    #2c2c2c;
+      --muted:   #888;
+      --green:   #27ae60;
+      --red:     #e74c3c;
+      --radius:  10px;
+      --shadow:  0 2px 12px rgba(0,0,0,0.08);
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-size: 14px;
+    }
+
+    /* ── Navbar (identical to pos.html) ── */
+    .navbar {
+      background: var(--navy);
+      height: 56px;
+      display: flex;
+      align-items: center;
+      padding: 0 1.5rem;
+      gap: 1rem;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .navbar .brand {
+      color: var(--gold);
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      margin-right: 1rem;
+      white-space: nowrap;
+    }
+    .nav-links { display: flex; gap: 0.25rem; flex: 1; }
+    .nav-links a {
+      color: #aab4c8;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .nav-links a:hover      { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-links a.active     { background: rgba(232,200,78,0.15); color: var(--gold); }
+    .nav-links a.nav-danger { color: #e57373; }
+    .nav-links a.nav-danger:hover { background: rgba(229,115,115,0.12); color: #ef9a9a; }
+    .navbar .session-info {
+      margin-left: auto;
+      color: #6b7a8d;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+    .navbar .session-info span { color: var(--gold); font-weight: 700; }
+
+    /* ── Flash Messages ── */
+    .flash-wrap { padding: 0.75rem 1.5rem 0; max-width: 780px; margin: 0 auto; width: 100%; }
+    .alert {
+      padding: 0.7rem 1rem;
+      border-radius: 7px;
+      font-size: 0.875rem;
+      margin-bottom: 0.4rem;
+    }
+    .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .alert-danger  { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+    .alert-info    { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+
+    /* ── Page wrapper ── */
+    .page-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1.5rem 3rem;
+    }
+
+    /* ── Page header ── */
+    .page-header {
+      width: 100%;
+      max-width: 780px;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .page-header-left h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .page-header-left p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 1.1rem;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-decoration: none;
+      background: var(--white);
+      color: var(--navy);
+      border: 1.5px solid var(--border);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn-secondary:hover { border-color: var(--navy); background: #f5f5f0; }
+
+    /* ── Form Card ── */
+    .form-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 780px;
+      overflow: hidden;
+    }
+    .form-card-header {
+      background: var(--navy);
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .form-card-header h2 {
+      color: var(--gold);
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .form-card-header .status-pill {
+      margin-left: auto;
+      background: rgba(39,174,96,0.2);
+      color: #6ddc9e;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.22rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid rgba(39,174,96,0.35);
+      letter-spacing: 0.5px;
+    }
+    .form-body { padding: 1.75rem 1.5rem; }
+
+    /* ── Field grid ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.1rem 1.5rem;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+    .form-group.full { grid-column: 1 / -1; }
+    label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #555;
+      letter-spacing: 0.2px;
+    }
+    label .req { color: var(--red); margin-left: 2px; }
+    label .opt { color: var(--muted); font-weight: 400; font-size: 0.73rem; }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.6rem 0.85rem;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--white);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(232,200,78,0.15);
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    select option[disabled] { color: var(--muted); }
+
+    /* ── Capacity hint ── */
+    .capacity-hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+      min-height: 1.1em;
+      transition: color 0.15s;
+    }
+    .capacity-hint.warn { color: var(--red); font-weight: 600; }
+
+    /* ── Divider label ── */
+    .section-divider {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--muted);
+      margin: 0.25rem 0 0;
+    }
+    .section-divider::before,
+    .section-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Footer row ── */
+    .form-footer {
+      padding: 1rem 1.5rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      background: #fafaf6;
+    }
+    .form-footer .hint-text {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .form-footer .hint-text strong { color: var(--green); }
+    .btn-submit {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.7rem 2rem;
+      background: var(--navy);
+      color: var(--gold);
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-submit:hover  { background: var(--navy-lt); }
+    .btn-submit:active { transform: scale(0.98); }
+
+    /* ── No tables state ── */
+    .no-tables-notice {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--muted);
+    }
+    .no-tables-notice .icon { font-size: 2.5rem; display: block; margin-bottom: 0.75rem; }
+    .no-tables-notice a { color: var(--navy-lt); font-weight: 600; }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: 1; }
+      .section-divider { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Navbar ── -->
+  <nav class="navbar">
+    <span class="brand">🍽 Restoran Kami</span>
+    <div class="nav-links">
+      <a href="{{ url_for('pos') }}">🖥 Kasir (POS)</a>
+      <a href="{{ url_for('input_reservasi') }}" class="active">📅 Reservasi</a>
+      <a href="{{ url_for('kelola_menu') }}">⚙️ Manajemen Restoran</a>
+      <a href="{{ url_for('logout') }}" class="nav-danger">🔓 Logout</a>
+    </div>
+    <div class="session-info">
+      Kasir: <span>{{ session.get('admin_username', '—') }}</span>
+    </div>
+  </nav>
+
+  <!-- ── Flash Messages ── -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-wrap">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- ── Page Content ── -->
+  <div class="page-wrapper">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>📅 Input Reservasi Baru</h1>
+        <p>Catat reservasi pelanggan — langsung dikonfirmasi sebagai Disetujui</p>
+      </div>
+      <a href="{{ url_for('kelola_reservasi') }}" class="btn-secondary">
+        📋 Lihat Semua Reservasi
+      </a>
+    </div>
+
+    <!-- Form Card -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <h2>📝 Formulir Reservasi Kasir</h2>
+        <span class="status-pill">✅ STATUS: DISETUJUI OTOMATIS</span>
+      </div>
+
+      {% if tables %}
+        <form action="{{ url_for('input_reservasi') }}" method="POST">
+          <div class="form-body">
+            <div class="form-grid">
+
+              <!-- ── Section: Data Pelanggan ── -->
+              <div class="section-divider">Data Pelanggan</div>
+
+              <div class="form-group">
+                <label for="nama_pelanggan">Nama Pelanggan <span class="req">*</span></label>
+                <input type="text" id="nama_pelanggan" name="nama_pelanggan"
+                       placeholder="Contoh: Budi Santoso" required autocomplete="off" />
+              </div>
+
+              <div class="form-group">
+                <label for="nomor_hp">Nomor HP <span class="opt">(opsional)</span></label>
+                <input type="text" id="nomor_hp" name="nomor_hp"
+                       placeholder="Contoh: 08123456789" autocomplete="off" />
+              </div>
+
+              <!-- ── Section: Jadwal ── -->
+              <div class="section-divider">Jadwal</div>
+
+              <div class="form-group">
+                <label for="tanggal">Tanggal <span class="req">*</span></label>
+                <input type="date" id="tanggal" name="tanggal" required />
+              </div>
+
+              <div class="form-group">
+                <label for="waktu">Jam <span class="req">*</span></label>
+                <input type="time" id="waktu" name="waktu" required />
+              </div>
+
+              <!-- ── Section: Meja & Tamu ── -->
+              <div class="section-divider">Meja &amp; Tamu</div>
+
+              <div class="form-group">
+                <label for="meja_id">Pilih Meja <span class="req">*</span></label>
+                <select id="meja_id" name="meja_id" required onchange="onMejaChange(this)">
+                  <option value="" disabled selected>-- Pilih Meja Tersedia --</option>
+                  {% for table in tables %}
+                    <option
+                      value="{{ table._id }}"
+                      data-kapasitas="{{ table.kapasitas }}"
+                    >
+                      Meja {{ table.nomor }} — Kapasitas {{ table.kapasitas }} orang
+                    </option>
+                  {% endfor %}
+                </select>
+                <span class="capacity-hint" id="capacityHint">Pilih meja untuk melihat kapasitas</span>
+              </div>
+
+              <div class="form-group">
+                <label for="jumlah_tamu">Jumlah Tamu <span class="req">*</span></label>
+                <input type="number" id="jumlah_tamu" name="jumlah_tamu"
+                       min="1" max="99" placeholder="Contoh: 4"
+                       oninput="checkCapacity()" required />
+              </div>
+
+              <!-- ── Section: Catatan ── -->
+              <div class="section-divider">Catatan</div>
+
+              <div class="form-group full">
+                <label for="catatan">Catatan Tambahan <span class="opt">(opsional)</span></label>
+                <textarea id="catatan" name="catatan"
+                          placeholder="Permintaan khusus, peringatan ulang tahun, alergi makanan, dll."></textarea>
+              </div>
+
+            </div><!-- /form-grid -->
+          </div><!-- /form-body -->
+
+          <div class="form-footer">
+            <p class="hint-text">
+              Reservasi akan otomatis berstatus <strong>Disetujui</strong> dan
+              siap muncul di layar POS hari reservasi.
+            </p>
+            <button type="submit" class="btn-submit">
+              💾 Simpan Reservasi
+            </button>
+          </div>
+        </form>
+
+      {% else %}
+        <div class="no-tables-notice">
+          <span class="icon">🪑</span>
+          <p>Tidak ada meja dengan status <strong>Tersedia</strong>.</p>
+          <p style="margin-top:0.5rem;">
+            Tambah atau ubah status meja di
+            <a href="{{ url_for('kelola_meja') }}">Kelola Meja</a>.
+          </p>
+        </div>
+      {% endif %}
+
+    </div><!-- /form-card -->
+
+  </div><!-- /page-wrapper -->
+
+  <script>
+    // ── Set today as min date and default value ──────────────────────────────
+    (function () {
+      const tanggalInput = document.getElementById('tanggal');
+      if (!tanggalInput) return;
+      const today = new Date().toISOString().split('T')[0];
+      tanggalInput.min   = today;
+      tanggalInput.value = today;
+    })();
+
+    // ── Set current time as default ──────────────────────────────────────────
+    (function () {
+      const waktuInput = document.getElementById('waktu');
+      if (!waktuInput || waktuInput.value) return;
+      const now = new Date();
+      const hh  = String(now.getHours()).padStart(2, '0');
+      const mm  = String(now.getMinutes()).padStart(2, '0');
+      waktuInput.value = `${hh}:${mm}`;
+    })();
+
+    // ── Show capacity hint when a table is selected ──────────────────────────
+    function onMejaChange(select) {
+      const opt      = select.options[select.selectedIndex];
+      const kapasitas = parseInt(opt.dataset.kapasitas || '0');
+      const hint     = document.getElementById('capacityHint');
+      if (kapasitas > 0) {
+        hint.textContent = `Kapasitas meja ini: ${kapasitas} orang`;
+        hint.classList.remove('warn');
+      } else {
+        hint.textContent = '';
+      }
+      checkCapacity();
+    }
+
+    // ── Warn if jumlah_tamu exceeds selected table capacity ──────────────────
+    function checkCapacity() {
+      const select   = document.getElementById('meja_id');
+      const tamuInput = document.getElementById('jumlah_tamu');
+      const hint     = document.getElementById('capacityHint');
+      if (!select || !tamuInput || !hint) return;
+
+      const opt      = select.options[select.selectedIndex];
+      const kapasitas = parseInt(opt?.dataset?.kapasitas || '0');
+      const tamu     = parseInt(tamuInput.value || '0');
+
+      if (kapasitas > 0 && tamu > kapasitas) {
+        hint.textContent = `⚠ Melebihi kapasitas! Maks. ${kapasitas} orang.`;
+        hint.classList.add('warn');
+      } else if (kapasitas > 0) {
+        hint.textContent = `Kapasitas meja ini: ${kapasitas} orang`;
+        hint.classList.remove('warn');
+      }
+    }
+  </script>
+
+</body>
+</html>

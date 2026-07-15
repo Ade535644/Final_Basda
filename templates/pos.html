@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kasir POS — Restoran Kami</title>
+  <style>
+    /* ═══════════════════════════════════════════════════
+       RESET & BASE
+    ═══════════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy:     #1a1a2e;
+      --navy-mid: #16213e;
+      --navy-lt:  #0f3460;
+      --gold:     #e8c84e;
+      --gold-lt:  #fdf3c0;
+      --bg:       #f0f0ea;
+      --white:    #ffffff;
+      --border:   #e2e2da;
+      --text:     #2c2c2c;
+      --muted:    #888;
+      --green:    #27ae60;
+      --red:      #e74c3c;
+      --orange:   #f39c12;
+      --radius:   10px;
+      --shadow:   0 2px 10px rgba(0,0,0,0.07);
+    }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      font-size: 14px;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       TOP NAVBAR
+    ═══════════════════════════════════════════════════ */
+    .navbar {
+      background: var(--navy);
+      height: 56px;
+      display: flex;
+      align-items: center;
+      padding: 0 1.5rem;
+      gap: 1rem;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .navbar .brand {
+      color: var(--gold);
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      margin-right: 1rem;
+      white-space: nowrap;
+    }
+    .nav-links {
+      display: flex;
+      gap: 0.25rem;
+      flex: 1;
+    }
+    .nav-links a {
+      color: #aab4c8;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .nav-links a:hover    { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-links a.active   { background: rgba(232,200,78,0.15); color: var(--gold); }
+    .nav-links a.nav-danger { color: #e57373; }
+    .nav-links a.nav-danger:hover { background: rgba(229,115,115,0.12); color: #ef9a9a; }
+    .navbar .session-info {
+      margin-left: auto;
+      color: #6b7a8d;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+    .navbar .session-info span { color: var(--gold); font-weight: 700; }
+
+    /* ═══════════════════════════════════════════════════
+       FLASH MESSAGES
+    ═══════════════════════════════════════════════════ */
+    .flash-wrap { padding: 0.6rem 1.25rem 0; }
+    .alert {
+      padding: 0.65rem 1rem; border-radius: 6px;
+      font-size: 0.85rem; margin-bottom: 0.4rem;
+    }
+    .alert-success { background:#d4edda; color:#155724; border:1px solid #c3e6cb; }
+    .alert-danger  { background:#f8d7da; color:#721c24; border:1px solid #f5c6cb; }
+    .alert-warning { background:#fff3cd; color:#856404; border:1px solid #ffeeba; }
+    .alert-info    { background:#d1ecf1; color:#0c5460; border:1px solid #bee5eb; }
+
+    /* ═══════════════════════════════════════════════════
+       MAIN TWO-COLUMN LAYOUT (NEW WORKFLOW)
+    ═══════════════════════════════════════════════════ */
+    .pos-layout {
+      display: flex;
+      flex-direction: row;
+      height: calc(100vh - 56px); /* Keep using nav height */
+      overflow: hidden;
+    }
+
+    /* ── LEFT COLUMN (Menu & Cart) ── */
+    .col-left {
+      flex: 0 0 65%;
+      display: flex;
+      flex-direction: column;
+      border-right: 2px solid #e0e0d8;
+      overflow: hidden;
+    }
+
+    /* Top-Left: Menu Area */
+    .panel-menu {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 1.5rem;
+      background: #f5f5f0;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .panel-menu-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .panel-menu-header h2 {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    /* Category filter pills */
+    .cat-filter {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .cat-pill {
+      padding: 0.28rem 0.85rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--white);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--muted);
+      user-select: none;
+    }
+    .cat-pill:hover         { border-color: var(--navy); color: var(--navy); }
+    .cat-pill.active        { background: var(--navy); color: var(--gold); border-color: var(--navy); }
+
+    /* Menu cards grid */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 0.75rem;
+    }
+    .menu-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 1rem 0.9rem;
+      box-shadow: var(--shadow);
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+    .menu-card::after {
+      content: '+';
+      position: absolute;
+      top: 0.4rem; right: 0.6rem;
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--border);
+      transition: color 0.15s;
+      line-height: 1;
+    }
+    .menu-card:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+    }
+    .menu-card:hover::after { color: var(--gold); }
+    .menu-card.in-cart      { border-color: var(--green); }
+    .menu-card.in-cart::after { color: var(--green); content: '✓'; }
+    .menu-card .card-kat {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+    }
+    .menu-card .card-nama {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.25;
+    }
+    .menu-card .card-harga {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--navy-lt);
+      margin-top: 0.15rem;
+    }
+    /* Badge showing current qty in cart */
+    .qty-badge {
+      position: absolute;
+      top: 0.45rem; left: 0.6rem;
+      background: var(--green);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 900;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 5px;
+      display: none;
+    }
+    .menu-card.in-cart .qty-badge { display: flex; }
+
+    /* Empty menu state */
+    .menu-empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 3rem 1rem;
+      font-style: italic;
+    }
+
+    /* Bottom-Left: Keranjang Area */
+    .panel-cart {
+      flex: 0 0 40%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #fff;
+      border-top: 3px solid #1a1a2e;
+    }
+
+    /* ── RIGHT COLUMN (Checkout & Total) ── */
+    .col-right {
+      flex: 0 0 35%;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    /* 1 ── GRAND TOTAL (sticky top, never scrolls away) */
+    .bill-total {
+      flex-shrink: 0;
+      padding: 1rem 1.25rem;
+      background: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 3px solid var(--navy-lt);
+    }
+    .bill-total .label {
+      color: #aab4c8;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+    .bill-total .amount {
+      color: var(--gold);
+      font-size: 1.5rem;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+    }
+
+    /* 2 ── CART HEADER (Keranjang title + clear button) */
+    .bill-header {
+      flex-shrink: 0;
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fafaf8;
+    }
+    .bill-header h2 {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .bill-clear-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--red);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .bill-clear-btn:hover { background: #fdf2f2; }
+
+    /* 3 ── CART ITEMS (flexible, scrolls internally) */
+    .bill-items {
+      flex: 1 1 0;        /* grow to fill available space, shrink if needed */
+      min-height: 0;      /* critical: lets flexbox shrink below content size */
+      overflow-y: auto;
+      padding: 0.6rem 0.9rem;
+      scrollbar-width: thin;
+      scrollbar-color: #d0d0c8 transparent;
+    }
+    .bill-empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 2rem 1rem;
+      font-size: 0.85rem;
+      font-style: italic;
+    }
+    .bill-empty .empty-icon { font-size: 2.2rem; display: block; margin-bottom: 0.4rem; }
+
+    /* ── 2-Row Cart Item Card ── */
+    .bill-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      padding: 0.6rem 0.7rem;
+      margin-bottom: 0.4rem;
+      background: var(--bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      transition: border-color 0.15s;
+    }
+    .bill-item:hover { border-color: #c8c8c0; }
+    .bill-item:last-child { margin-bottom: 0; }
+
+    /* Top row: name (flex, wraps) + subtotal (right, no-wrap) */
+    .bill-item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .bill-item-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.3;
+      word-break: break-word;
+      flex: 1;
+    }
+    .bill-item-subtotal {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--navy-lt);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Bottom row: unit price (left) + qty controls (right) */
+    .bill-item-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .bill-item-price {
+      font-size: 0.73rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .bill-item-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.28rem;
+      flex-shrink: 0;
+    }
+    .qty-btn {
+      width: 26px; height: 26px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--white);
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, border-color 0.12s;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .qty-btn:hover { background: var(--border); }
+    .qty-btn.remove {
+      border-color: #fbb;
+      background: #fff5f5;
+      color: var(--red);
+      font-size: 0.72rem;
+    }
+    .qty-btn.remove:hover { background: #fdecea; border-color: #f5c6c6; }
+    .bill-item-qty {
+      font-size: 0.88rem;
+      font-weight: 800;
+      min-width: 22px;
+      text-align: center;
+      color: var(--navy);
+    }
+
+    /* 4 ── CHECKOUT FORM (Flex layout for scrollable fields + fixed button) */
+    .checkout-form {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #fafaf6;
+    }
+    .checkout-fields {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      scrollbar-width: thin;
+      scrollbar-color: #d0d0c8 transparent;
+    }
+    .checkout-footer {
+      flex-shrink: 0;
+      padding: 1rem 1.5rem;
+      background: #fff;
+      border-top: 1px solid var(--border);
+    }
+    .checkout-form label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #555;
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+    .checkout-form input[type="text"],
+    .checkout-form input[type="time"],
+    .checkout-form select,
+    .checkout-form textarea {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--white);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .checkout-form input:focus,
+    .checkout-form select:focus,
+    .checkout-form textarea:focus { border-color: var(--gold); }
+    .checkout-form .form-group { margin: 0; }
+    .checkout-form .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+    .checkout-form .divider-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .checkout-form .divider-label::before,
+    .checkout-form .divider-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .btn-checkout {
+      width: 100%;
+      padding: 0.85rem;
+      background: var(--navy);
+      color: var(--gold);
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .btn-checkout:hover   { background: var(--navy-lt); }
+    .btn-checkout:active  { transform: scale(0.98); }
+    .btn-checkout:disabled {
+      background: #ccc;
+      color: #888;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Today reservations count badge */
+    .today-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: rgba(232,200,78,0.15);
+      color: var(--gold);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid rgba(232,200,78,0.3);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       SCROLLBAR STYLING (webkit)
+    ═══════════════════════════════════════════════════ */
+    .panel-menu::-webkit-scrollbar,
+    .bill-items::-webkit-scrollbar { width: 4px; }
+    .panel-menu::-webkit-scrollbar-track,
+    .bill-items::-webkit-scrollbar-track { background: transparent; }
+    .panel-menu::-webkit-scrollbar-thumb,
+    .bill-items::-webkit-scrollbar-thumb { background: #d0d0c8; border-radius: 10px; }
+
+    /* ═══════════════════════════════════════════════════
+       RESPONSIVE FALLBACK
+    ═══════════════════════════════════════════════════ */
+    @media (max-width: 768px) {
+      .pos-layout {
+        grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+      }
+      .panel-menu { height: 55vh; }
+      .panel-bill { height: auto; border-left: none; border-top: 2px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════
+       NAVBAR
+  ═══════════════════════════════════════════════════ -->
+  <nav class="navbar">
+    <span class="brand">🍽 Restoran Kami</span>
+    <div class="nav-links">
+      <a href="{{ url_for('pos') }}" class="active">🖥 Kasir (POS)</a>
+      <a href="{{ url_for('input_reservasi') }}">📅 Reservasi</a>
+      <a href="{{ url_for('kelola_menu') }}">⚙️ Manajemen Restoran</a>
+      <a href="{{ url_for('logout') }}" class="nav-danger">🔓 Logout</a>
+    </div>
+    <div class="session-info">
+      Kasir: <span>{{ session.get('admin_username', '—') }}</span>
+    </div>
+  </nav>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-wrap">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- ═══════════════════════════════════════════════════
+       MAIN POS LAYOUT
+  ═══════════════════════════════════════════════════ -->
+  <div class="pos-layout">
+
+    <!-- ────────────────────────────────────────────────
+         LEFT PANEL — Menu Catalog
+    ──────────────────────────────────────────────── -->
+    <!-- ────────────────────────────────────────────────
+         LEFT COLUMN (Menu & Cart)
+    ──────────────────────────────────────────────── -->
+    <div class="col-left">
+
+      <div class="panel-menu">
+
+        <div class="panel-menu-header">
+        <h2>📋 Pilih Item Menu</h2>
+        <!-- Dynamic category filter pills — built by JS -->
+        <div class="cat-filter" id="catFilter"></div>
+      </div>
+
+      {% if menu_items %}
+        <div class="menu-grid" id="menuGrid">
+          {% for item in menu_items %}
+            <div
+              class="menu-card"
+              id="card-{{ item._id }}"
+              data-id="{{ item._id }}"
+              data-nama="{{ item.nama }}"
+              data-harga="{{ item.harga | int }}"
+              data-kategori="{{ item.kategori }}"
+              onclick="addToCart('{{ item._id }}', '{{ item.nama | e }}', {{ item.harga | int }}, '{{ item.kategori | e }}')"
+            >
+              <span class="qty-badge" id="badge-{{ item._id }}">0</span>
+              <span class="card-kat">{{ item.kategori }}</span>
+              <span class="card-nama">{{ item.nama }}</span>
+              <span class="card-harga">Rp {{ "{:,.0f}".format(item.harga) }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="menu-empty">
+          <p>⚠️ Belum ada item menu yang terdaftar.<br />Tambahkan menu di <a href="{{ url_for('kelola_menu') }}">Manajemen Restoran</a>.</p>
+        </div>
+      {% endif %}
+
+    </div><!-- /panel-menu -->
+
+      <!-- ── Bottom-Left: Keranjang Area ── -->
+      <div class="panel-cart">
+        <!-- ② CART HEADER — Keranjang title + clear button -->
+        <div class="bill-header">
+          <h2>
+            🧾 Keranjang
+            {% if todays_reservations %}
+              <span class="today-badge">{{ todays_reservations | length }} reservasi hari ini</span>
+            {% endif %}
+          </h2>
+          <button class="bill-clear-btn" onclick="clearCart()" type="button">🗑 Kosongkan</button>
+        </div>
+
+        <!-- ③ CART ITEMS — grows to fill space, scrolls internally -->
+        <div class="bill-items" id="billItems">
+          <div class="bill-empty" id="billEmpty">
+            <span class="empty-icon">🛒</span>
+            Klik item menu di atas untuk menambahkan.
+          </div>
+        </div>
+      </div><!-- /panel-cart -->
+
+    </div><!-- /col-left -->
+
+    <!-- ────────────────────────────────────────────────
+         RIGHT COLUMN (Checkout & Total)
+    ──────────────────────────────────────────────── -->
+    <div class="col-right">
+        <!-- ① GRAND TOTAL — pinned to top, always visible -->
+        <div class="bill-total">
+          <span class="label">Grand Total</span>
+          <span class="amount" id="grandTotal">Rp 0</span>
+        </div>
+
+        <!-- ④ CHECKOUT FORM — scrolls internally -->
+        <form class="checkout-form" id="checkoutForm" action="{{ url_for('pos') }}" method="POST">
+          
+          <div class="checkout-fields">
+            <!-- Hidden qty inputs — injected dynamically by JS -->
+            <div id="hiddenInputs"></div>
+
+            <!-- Tipe Pesanan -->
+            <div class="form-group" style="margin-bottom: 0.5rem;">
+              <label for="tipe_pesanan">Tipe Pesanan</label>
+              <select id="tipe_pesanan" name="tipe_pesanan" onchange="toggleOrderType()">
+                <option value="Dine-in">🍽️ Dine-in</option>
+                <option value="Takeaway">🛍️ Takeaway</option>
+              </select>
+            </div>
+
+            <!-- Customer Info -->
+          <div class="divider-label">Informasi Pelanggan</div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nama_pelanggan">Nama Pelanggan</label>
+              <input type="text" id="nama_pelanggan" name="nama_pelanggan"
+                     placeholder="Contoh: Budi S." />
+            </div>
+            <div class="form-group dine-in-only">
+              <label for="nomor_hp">No. HP</label>
+              <input type="text" id="nomor_hp" name="nomor_hp"
+                     placeholder="08xxxxxxxx" />
+            </div>
+          </div>
+
+          <div class="form-group dine-in-only">
+            <label for="jumlah_tamu">Jml Tamu</label>
+            <input type="text" id="jumlah_tamu" name="jumlah_tamu"
+                   placeholder="1" value="1" />
+          </div>
+
+          <div id="dine-in-section" class="dine-in-only">
+
+          <!-- Table / Reservation Selection -->
+          <div class="divider-label">Meja &amp; Reservasi</div>
+
+          <!-- Walk-in table selection -->
+          <div class="form-group">
+            <label for="meja_id">Pilih Meja (Walk-in)</label>
+            <select id="meja_id" name="meja_id">
+              <option value="">— Tidak memilih meja —</option>
+              {% if avail_meja %}
+                {% for meja in avail_meja %}
+                  <option value="{{ meja._id }}">
+                    Meja {{ meja.nomor }} — Kapasitas {{ meja.kapasitas }} orang
+                  </option>
+                {% endfor %}
+              {% else %}
+                <option disabled>Tidak ada meja tersedia</option>
+              {% endif %}
+            </select>
+          </div>
+
+          <!-- Link to existing reservation -->
+          <div class="form-group">
+            <label for="reservasi_id">
+              Tautkan ke Reservasi Hari Ini
+              <span style="color:var(--muted); font-weight:400;">(opsional)</span>
+            </label>
+            <select id="reservasi_id" name="reservasi_id" onchange="onReservasiChange(this)">
+              <option value="">— Tidak ada (walk-in biasa) —</option>
+              {% if todays_reservations %}
+                {% for res in todays_reservations %}
+                  <option
+                    value="{{ res._id }}"
+                    data-nama="{{ res.nama_pelanggan | e }}"
+                    data-tamu="{{ res.jumlah_tamu }}"
+                    data-meja="{{ res.nomor_meja }}"
+                    data-waktu="{{ res.waktu }}"
+                  >
+                    {{ res.waktu }} | Meja {{ res.nomor_meja }} | {{ res.nama_pelanggan }}
+                    [{{ res.status }}]
+                  </option>
+                {% endfor %}
+              {% else %}
+                <option disabled>Tidak ada reservasi untuk hari ini</option>
+              {% endif %}
+            </select>
+          </div>
+          </div><!-- /dine-in-section -->
+
+          <!-- Notes -->
+          <div class="form-group">
+            <label for="catatan">Catatan</label>
+            <input type="text" id="catatan" name="catatan" placeholder="Permintaan khusus... (opsional)" />
+          </div>
+
+          <!-- Metode Pembayaran -->
+          <div class="form-group" style="margin-top: 0.5rem;">
+            <label for="metode_pembayaran">Metode Pembayaran</label>
+            <select id="metode_pembayaran" name="metode_pembayaran">
+              <option value="Tunai">💵 Tunai</option>
+              <option value="QRIS">📱 QRIS</option>
+            </select>
+          </div>
+
+          </div><!-- /checkout-fields -->
+
+          <!-- ⑤ SUBMIT — very bottom -->
+          <div class="checkout-footer">
+            <button type="submit" class="btn-checkout" id="btnCheckout" disabled>
+              🖨 Simpan &amp; Cetak Struk
+            </button>
+          </div>
+
+        </form><!-- /checkout-form -->
+    </div><!-- /col-right -->
+
+  </div><!-- /pos-layout -->
+
+
+  <!-- ═══════════════════════════════════════════════════
+       VANILLA JAVASCRIPT — POS Cart Logic
+  ═══════════════════════════════════════════════════ -->
+  <script>
+    // ── State ────────────────────────────────────────────────────────────────
+    // cart: { [menuId]: { nama, harga, qty } }
+    const cart = {};
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+    const fmtRupiah = (n) =>
+      'Rp ' + Math.round(n).toLocaleString('id-ID');
+
+    // ── Add / Increment Item ─────────────────────────────────────────────────
+    function addToCart(id, nama, harga, kategori) {
+      if (cart[id]) {
+        cart[id].qty += 1;
+      } else {
+        cart[id] = { nama, harga, qty: 1 };
+      }
+      renderBill();
+    }
+
+    // ── Decrement / Remove Item ──────────────────────────────────────────────
+    function decrementItem(id) {
+      if (!cart[id]) return;
+      cart[id].qty -= 1;
+      if (cart[id].qty <= 0) delete cart[id];
+      renderBill();
+    }
+
+    // ── Remove Item Entirely ─────────────────────────────────────────────────
+    function removeItem(id) {
+      delete cart[id];
+      renderBill();
+    }
+
+    // ── Clear Cart ───────────────────────────────────────────────────────────
+    function clearCart() {
+      Object.keys(cart).forEach(k => delete cart[k]);
+      renderBill();
+    }
+
+    // ── Render Bill ──────────────────────────────────────────────────────────
+    function renderBill() {
+      const billItems   = document.getElementById('billItems');
+      const billEmpty   = document.getElementById('billEmpty');
+      const grandTotalEl = document.getElementById('grandTotal');
+      const hiddenInputs = document.getElementById('hiddenInputs');
+      const btnCheckout  = document.getElementById('btnCheckout');
+
+      // Remove existing bill item rows (keep billEmpty element)
+      billItems.querySelectorAll('.bill-item').forEach(el => el.remove());
+
+      const ids = Object.keys(cart);
+
+      if (ids.length === 0) {
+        billEmpty.style.display = '';
+        grandTotalEl.textContent = 'Rp 0';
+        hiddenInputs.innerHTML   = '';
+        btnCheckout.disabled     = true;
+        // Reset all card states
+        document.querySelectorAll('.menu-card').forEach(c => {
+          c.classList.remove('in-cart');
+          const badge = c.querySelector('.qty-badge');
+          if (badge) badge.style.display = 'none';
+        });
+        return;
+      }
+
+      billEmpty.style.display = 'none';
+
+      let grandTotal     = 0;
+      let hiddenFragment = '';
+
+      ids.forEach(id => {
+        const { nama, harga, qty } = cart[id];
+        const subtotal = harga * qty;
+        grandTotal    += subtotal;
+
+        // Bill row — 2-row card layout
+        const row = document.createElement('div');
+        row.className = 'bill-item';
+        row.id = `bill-row-${id}`;
+        row.innerHTML = `
+          <div class="bill-item-top">
+            <span class="bill-item-name">${escHtml(nama)}</span>
+            <span class="bill-item-subtotal">${fmtRupiah(subtotal)}</span>
+          </div>
+          <div class="bill-item-bottom">
+            <span class="bill-item-price">${fmtRupiah(harga)} / pcs</span>
+            <div class="bill-item-controls">
+              <button type="button" class="qty-btn remove"
+                      onclick="removeItem('${id}')" title="Hapus item">✕</button>
+              <button type="button" class="qty-btn"
+                      onclick="decrementItem('${id}')">−</button>
+              <span class="bill-item-qty">${qty}</span>
+              <button type="button" class="qty-btn"
+                      onclick="addToCart('${id}', '${escJs(nama)}', ${harga}, '')">+</button>
+            </div>
+          </div>
+        `;
+        billItems.appendChild(row);
+
+        // Hidden input for the form POST
+        hiddenFragment += `<input type="hidden" name="qty_${id}" value="${qty}" />`;
+
+        // Update menu card state
+        const card  = document.getElementById(`card-${id}`);
+        const badge = document.getElementById(`badge-${id}`);
+        if (card)  card.classList.add('in-cart');
+        if (badge) { badge.textContent = qty; badge.style.display = 'flex'; }
+      });
+
+      // Reset cards NOT in cart
+      document.querySelectorAll('.menu-card').forEach(card => {
+        const cardId = card.dataset.id;
+        if (!cart[cardId]) {
+          card.classList.remove('in-cart');
+          const badge = card.querySelector('.qty-badge');
+          if (badge) badge.style.display = 'none';
+        }
+      });
+
+      grandTotalEl.textContent = fmtRupiah(grandTotal);
+      hiddenInputs.innerHTML   = hiddenFragment;
+      btnCheckout.disabled     = false;
+    }
+
+    // ── Auto-fill form when a reservation is selected ────────────────────────
+    function onReservasiChange(select) {
+      const opt = select.options[select.selectedIndex];
+      if (!opt || !opt.value) return;
+
+      const nama  = opt.dataset.nama  || '';
+      const tamu  = opt.dataset.tamu  || '';
+      const waktu = opt.dataset.waktu || '';
+
+      const namaInput  = document.getElementById('nama_pelanggan');
+      const tamuInput  = document.getElementById('jumlah_tamu');
+      const waktuInput = document.getElementById('waktu');
+
+      if (namaInput  && !namaInput.value)  namaInput.value  = nama;
+      if (tamuInput  && !tamuInput.value)  tamuInput.value  = tamu;
+      if (waktuInput && !waktuInput.value) waktuInput.value = waktu;
+
+      // Disable meja dropdown — reservation already has a table
+      const mejaSelect = document.getElementById('meja_id');
+      if (mejaSelect) {
+        mejaSelect.value    = '';
+        mejaSelect.disabled = true;
+      }
+    }
+
+    // Re-enable meja if reservation is deselected
+    document.getElementById('reservasi_id').addEventListener('change', function() {
+      if (!this.value) {
+        const mejaSelect = document.getElementById('meja_id');
+        if (mejaSelect) mejaSelect.disabled = false;
+      }
+    });
+
+    // ── Category Filter Pills ────────────────────────────────────────────────
+    (function buildCategoryFilter() {
+      const cards      = document.querySelectorAll('.menu-card');
+      const filterWrap = document.getElementById('catFilter');
+      if (!filterWrap || !cards.length) return;
+
+      const categories = ['Semua'];
+      cards.forEach(c => {
+        const kat = c.dataset.kategori;
+        if (kat && !categories.includes(kat)) categories.push(kat);
+      });
+
+      categories.forEach(cat => {
+        const pill = document.createElement('span');
+        pill.className   = 'cat-pill' + (cat === 'Semua' ? ' active' : '');
+        pill.textContent = cat;
+        pill.onclick     = () => filterCategory(cat, pill);
+        filterWrap.appendChild(pill);
+      });
+    })();
+
+    function filterCategory(cat, clickedPill) {
+      // Update active pill
+      document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+      clickedPill.classList.add('active');
+
+      // Show / hide cards
+      document.querySelectorAll('.menu-card').forEach(card => {
+        const match = (cat === 'Semua') || (card.dataset.kategori === cat);
+        card.style.display = match ? '' : 'none';
+      });
+    }
+
+    // ── Set current time as default for waktu input ──────────────────────────
+    (function setDefaultTime() {
+      const waktuInput = document.getElementById('waktu');
+      if (waktuInput && !waktuInput.value) {
+        const now = new Date();
+        const hh  = String(now.getHours()).padStart(2, '0');
+        const mm  = String(now.getMinutes()).padStart(2, '0');
+        waktuInput.value = `${hh}:${mm}`;
+      }
+    })();
+
+    // ── Prevent checkout if cart is empty (belt-and-suspenders) ─────────────
+    document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+      if (Object.keys(cart).length === 0) {
+        e.preventDefault();
+        alert('Keranjang kosong! Pilih minimal satu item sebelum checkout.');
+        return;
+      }
+      
+      const tipePesanan = document.getElementById('tipe_pesanan').value;
+      if (tipePesanan === 'Dine-in') {
+        const reservasiId = document.getElementById('reservasi_id').value;
+        const mejaId      = document.getElementById('meja_id').value;
+        if (!reservasiId && !mejaId) {
+          e.preventDefault();
+          alert('Pilih meja walk-in atau tautkan ke reservasi yang ada.');
+          return;
+        }
+      }
+    });
+
+    // ── Toggle Dine-in vs Takeaway ───────────────────────────────────────────
+    function toggleOrderType() {
+      const isTakeaway = document.getElementById('tipe_pesanan').value === 'Takeaway';
+      const dineInFields = document.querySelectorAll('.dine-in-only');
+      
+      dineInFields.forEach(field => {
+        field.style.display = isTakeaway ? 'none' : '';
+      });
+
+      // Manage required states or reset values if needed
+      const hpInput = document.getElementById('nomor_hp');
+      const tamuInput = document.getElementById('jumlah_tamu');
+      if (isTakeaway) {
+        if(hpInput) hpInput.required = false;
+        if(tamuInput) tamuInput.required = false;
+      } else {
+        if(hpInput) hpInput.required = false; // HP is optional
+        if(tamuInput) tamuInput.required = true;
+      }
+    }
+    
+    // Run once on load to set initial state
+    toggleOrderType();
+
+    // ── HTML / JS Escape Helpers ─────────────────────────────────────────────
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function escJs(str) {
+      return String(str).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    }
+  </script>
+
+</body>
+</html>

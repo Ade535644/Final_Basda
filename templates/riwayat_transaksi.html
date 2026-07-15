@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riwayat Pembelian — Admin</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f0ea; color: #2c2c2c; min-height: 100vh; display: flex;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 240px; background: #1a1a2e; min-height: 100vh;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .sidebar .brand { padding: 1.5rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .sidebar .brand h2 { color: #e8c84e; font-size: 1.1rem; font-weight: 800; }
+    .sidebar .brand p  { color: #8899aa; font-size: 0.75rem; margin-top: 0.2rem; }
+    .sidebar nav ul { list-style: none; padding: 1rem 0; }
+    .sidebar nav ul li a {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.75rem 1.25rem; color: #aab4c8; text-decoration: none;
+      font-size: 0.9rem; transition: background 0.15s, color 0.15s;
+    }
+    .sidebar nav ul li a:hover,
+    .sidebar nav ul li a.active { background: rgba(232,200,78,0.1); color: #e8c84e; }
+    .sidebar nav ul li a .icon { font-size: 1.1rem; width: 20px; text-align: center; }
+    .sidebar .logout-wrap {
+      margin-top: auto; padding: 1rem 1.25rem;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .sidebar .logout-wrap a {
+      display: flex; align-items: center; gap: 0.6rem;
+      color: #e57373; text-decoration: none; font-size: 0.88rem; font-weight: 600;
+    }
+    .sidebar .logout-wrap a:hover { color: #ef5350; }
+
+    /* ── Main ── */
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow-x: hidden; }
+    .topbar {
+      background: #fff; padding: 1rem 2rem; border-bottom: 1px solid #e0e0d8;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar h1 { font-size: 1.2rem; font-weight: 700; color: #1a1a2e; }
+    .topbar .admin-badge {
+      background: #1a1a2e; color: #e8c84e;
+      padding: 0.3rem 0.9rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+    }
+    .content { padding: 2rem; flex: 1; }
+
+    /* ── Card + Table ── */
+    .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 1.5rem; }
+    .card-header {
+      padding: 1rem 1.5rem; border-bottom: 1px solid #f0f0ea;
+      font-size: 1rem; font-weight: 700; color: #1a1a2e;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .table-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    thead { background: #1a1a2e; color: #e8c84e; }
+    thead th { padding: 0.85rem 1rem; text-align: left; font-weight: 700; white-space: nowrap; }
+    tbody tr { border-bottom: 1px solid #f0f0ea; transition: background 0.1s; }
+    tbody tr:hover { background: #fafaf6; }
+    tbody td { padding: 0.85rem 1rem; vertical-align: middle; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.8rem;
+      font-weight: 600; cursor: pointer; border: none; text-decoration: none;
+      transition: opacity 0.15s, transform 0.1s; white-space: nowrap; line-height: 1;
+    }
+    .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-primary { background: #1a1a2e; color: #e8c84e; }
+
+    .td-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .empty-row td { text-align: center; color: #aaa; padding: 2.5rem; font-style: italic; }
+
+    /* ── Detail Cell ── */
+    .detail-line { font-size: 0.78rem; color: #888; margin-top: 0.2rem; }
+    .amount { font-weight: 700; color: #27ae60; }
+    .btn-danger { background: #e74c3c; color: #fff; }
+
+    /* ── Alerts & Action Bar ── */
+    .action-bar { display: flex; gap: 1rem; margin-bottom: 1.5rem; justify-content: flex-end; }
+    .alert { padding: 0.7rem 1rem; border-radius: 6px; font-size: 0.88rem; margin-bottom: 0.5rem; }
+    .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+
+    /* ── Print Styles ── */
+    @media print {
+      .sidebar, .topbar, .action-bar, .flash-container, th:last-child, td:last-child {
+        display: none !important;
+      }
+      body {
+        background: #fff;
+        color: #000;
+      }
+      .main-area {
+        margin: 0;
+        padding: 0;
+      }
+      .content {
+        padding: 0;
+      }
+      .card {
+        box-shadow: none;
+        border: none;
+        margin: 0;
+      }
+      .card-header {
+        border-bottom: 2px solid #000;
+        color: #000;
+        padding-left: 0;
+        padding-right: 0;
+      }
+      table {
+        width: 100%;
+      }
+      thead th {
+        background: transparent !important;
+        color: #000 !important;
+        border-bottom: 2px solid #000;
+      }
+      tbody td {
+        border-bottom: 1px solid #ccc;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="brand">
+      <h2>🍽 Restoran Kami</h2>
+      <p>Panel Admin</p>
+    </div>
+    <nav>
+      <ul>
+        <li><a href="{{ url_for('pos') }}"><span class="icon">🖥</span> Kasir (POS)</a></li>
+        <li><a href="{{ url_for('kelola_menu') }}"><span class="icon">🍜</span> Kelola Menu</a></li>
+        <li><a href="{{ url_for('kelola_meja') }}"><span class="icon">🪑</span> Kelola Meja</a></li>
+        <li><a href="{{ url_for('kelola_reservasi') }}"><span class="icon">📅</span> Kelola Reservasi</a></li>
+        <li><a href="{{ url_for('riwayat_transaksi') }}" class="active"><span class="icon">🧾</span> Riwayat Pembelian</a></li>
+      </ul>
+    </nav>
+    <div class="logout-wrap">
+      <a href="{{ url_for('logout') }}">🔓 Logout</a>
+    </div>
+  </aside>
+
+  <!-- ── Main Area ── -->
+  <div class="main-area">
+    <div class="topbar">
+      <h1>🧾 Riwayat Pembelian</h1>
+      <span class="admin-badge">👤 {{ session.get('admin_username', 'Admin') }}</span>
+    </div>
+
+    <div class="content">
+
+      <!-- ── Flash ── -->
+      <div class="flash-container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+      </div>
+
+      <!-- ── Action Bar ── -->
+      <div class="action-bar">
+        <button class="btn btn-primary" onclick="window.print()">
+          🖨️ Cetak Riwayat
+        </button>
+        <form action="{{ url_for('hapus_semua_riwayat') }}" method="POST"
+              onsubmit="return confirm('PERINGATAN TINGKAT TINGGI: Apakah Anda yakin ingin menghapus SEMUA riwayat transaksi? Data ini tidak dapat dikembalikan lagi.')">
+          <button type="submit" class="btn btn-danger">
+            🗑️ Hapus Semua Riwayat
+          </button>
+        </form>
+      </div>
+
+      <!-- ── Transactions Table ── -->
+      <div class="card">
+        <div class="card-header">
+          📋 Riwayat Transaksi Selesai
+          ({{ riwayat | length }} data)
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nama Pelanggan</th>
+                <th>Meja</th>
+                <th>Tanggal & Jam</th>
+                <th>Total Harga</th>
+                <th>Pembayaran</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if riwayat %}
+                {% for res in riwayat %}
+                <tr>
+                  <td>{{ loop.index }}</td>
+                  <td>
+                    <strong>{{ res.nama_pelanggan }}</strong>
+                    <div class="detail-line">Kasir: {{ res.kasir }}</div>
+                  </td>
+                  <td>Meja {{ res.nomor_meja }}</td>
+                  <td>
+                    {{ res.tanggal }}
+                    <div class="detail-line">🕐 {{ res.waktu }}</div>
+                  </td>
+                  <td class="amount">Rp {{ "{:,.0f}".format(res.total_harga) }}</td>
+                  <td>
+                    {% if res.metode_pembayaran == 'QRIS' %}
+                      📱 QRIS
+                    {% else %}
+                      💵 Tunai
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="td-actions">
+                      <a href="{{ url_for('struk', reservasi_id=res._id) }}" class="btn btn-primary" target="_blank">
+                        🖨 Cetak Struk
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr class="empty-row">
+                  <td colspan="7">Belum ada riwayat transaksi selesai.</td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div><!-- /card -->
+
+    </div><!-- /content -->
+  </div><!-- /main-area -->
+
+</body>
+</html>
